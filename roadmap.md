@@ -60,3 +60,9 @@ Sapphire has much more besides: about 200 creatures in its dex where we have 106
 ## Decided
 - 2026-11-02: renamed Gryphon to JOSHEMON. It was local only until Joshua said "I want it public" the same day: now a public repo, a release with the ROM, and joshemon.jaybulb.com. Never on a store.
 - 2026-11-02: our own 105 creatures, not the real sprites. Melodies are always our own; the R/S/E soundtrack is a style reference only.
+
+## Ingested 2026-11-23
+
+- [ ] **Joshémon**: Or pokejosh
+  - Whatever lmfao
+  - Landing page needs title in top left etc.
