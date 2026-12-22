@@ -30,6 +30,8 @@ Download `joshemon.gba` from the [latest release](https://github.com/nulljosh/jo
 
 You need `arm-none-eabi-gcc` (`brew install --cask gcc-arm-embedded`) and a host C compiler. `cd gba && make` builds `build/joshemon.gba`. `make test` checks the battle formulas against hand-worked numbers. `make build/gbarun` builds a headless player that follows a key script and saves screenshots, sound and video for QA. `CLAUDE.md` has the details.
 
+On a Mac with `brew install mgba` and Xcode's command line tools, `make mac` builds `build/Joshemon.app`, a window around the [mGBA](https://mgba.io) core (MPL-2.0) with the cartridge inside. Arrows move, X is A, Z is B, A and S are L and R, Return is START, Delete is SELECT. Game controllers work too.
+
 ## Not affiliated
 
 This is a fan-made homage, built for fun and given away free. It is not affiliated with or endorsed by Nintendo, Game Freak, Creatures or The Pokémon Company. Their games inspired it, but none of their art, music, maps or creatures are in it. Move numbers and the type chart come from public Gen 3 data (PokeAPI).

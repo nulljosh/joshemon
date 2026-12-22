@@ -63,6 +63,18 @@ test: build/rules_test build/warps_test
 build/gbarun: tools/gbarun.c
 	clang -O2 -I$(MGBA)/include -L$(MGBA)/lib -lmgba -Wl,-rpath,$(MGBA)/lib $< -o $@
 
+# make mac -> build/Joshemon.app: the SwiftUI shell in ../mac around libmgba, with the cartridge inside. It links brew's mgba, so it runs on this Mac only
+mac: build/Joshemon.app
+
+build/Joshemon.app: build/joshemon.gba $(wildcard ../mac/*) ../brand/icon-1024.png
+	rm -rf $@
+	mkdir -p $@/Contents/MacOS $@/Contents/Resources
+	clang -O2 -Wall -I$(MGBA)/include -c ../mac/player.c -o build/mac_player.o
+	swiftc -O -parse-as-library -import-objc-header ../mac/player.h ../mac/JoshemonApp.swift build/mac_player.o -L$(MGBA)/lib -lmgba -framework AudioToolbox -Xlinker -rpath -Xlinker $(MGBA)/lib -o $@/Contents/MacOS/Joshemon
+	cp ../mac/Info.plist $@/Contents/Info.plist
+	cp build/joshemon.gba $@/Contents/Resources/joshemon.gba
+	sips -s format icns ../brand/icon-1024.png --out $@/Contents/Resources/Joshemon.icns
+
 # QA builds: -DQA_FIELD (every badge but the newest, BIKE, rod; START+L+R+B starts at LUMEN ISLE) and -DQA_EVO
 build/qa_field.gba: $(OBJ) src/main.c
 	$(CC) $(CFLAGS) -DQA_FIELD -I build -c src/main.c -o build/qa_field.o
@@ -105,5 +117,7 @@ qa: build/joshemon.gba build/qa_field.gba build/gbarun
 
 clean:
 	rm -f build/*.o build/*.elf build/*.gba build/maps.c build/maps.h build/paint build/rules_test build/warps_test
+	rm -rf build/Joshemon.app
 
+.PHONY: mac
 FORCE:
