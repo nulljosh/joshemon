@@ -49,6 +49,7 @@ int main(int argc, char **argv) {
   for (int i = 1; i <= SPECIES_COUNT; i++) for (int k = 0; k < SPECIES[i].nlearn; k++) assert(MOVES[SPECIES[i].learn[k] & 511].name);
   assert(taunt_blocks(45) && taunt_blocks(14) && taunt_blocks(182)); // GROWL, SWORDS DANCE, PROTECT
   assert(!taunt_blocks(1) && !taunt_blocks(68) && !taunt_blocks(69) && !taunt_blocks(175) && !taunt_blocks(0)); // POUND, COUNTER, SEISMIC TOSS, FLAIL, empty
+  assert(torment_blocks(14, 14) && !torment_blocks(14, 45) && !torment_blocks(14, 0) && !torment_blocks(165, 165) && !torment_blocks(0, 0)); // SWORDS DANCE after SWORDS DANCE, not after GROWL, and never for no move yet, STRUGGLE or empty
   puts("rules ok");
   return 0;
 }

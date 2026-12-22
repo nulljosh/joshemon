@@ -56,7 +56,11 @@ build/warps_test: tools/warps_test.c data/world.c $(wildcard data/parts/*.inc) d
 	@mkdir -p build
 	cc -I data tools/warps_test.c data/world.c -o $@
 
-test: build/rules_test build/warps_test
+# the battle, menu and field code (main.c and every .inc) compiled with the host cc, so test fails when it doesn't build; never linked or run
+build/main_host.o: src/main.c $(wildcard src/*.inc) src/gba.h src/rules.h $(wildcard data/*.h) build/maps.h build/samples.c
+	cc -ffreestanding -fno-builtin -I data -c src/main.c -o $@
+
+test: build/rules_test build/warps_test build/main_host.o
 	build/rules_test
 	build/warps_test
 
