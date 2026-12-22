@@ -56,7 +56,11 @@ build/warps_test: tools/warps_test.c data/world.c $(wildcard data/parts/*.inc) d
 	@mkdir -p build
 	cc -I data tools/warps_test.c data/world.c -o $@
 
-test: build/rules_test build/warps_test
+# the battle, menu and field code only builds for the GBA, so test parses it on the host too (no code is made)
+check_main: build/maps.h build/samples.c
+	cc -fsyntax-only -I data src/main.c
+
+test: build/rules_test build/warps_test check_main
 	build/rules_test
 	build/warps_test
 

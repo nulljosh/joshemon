@@ -10,7 +10,11 @@
 #include "../data/art.h"
 #include "rules.h"
 // The hot paths (drawing, the sound mixer) run as ARM code from IWRAM: no ROM wait states, a 32-bit bus.
+#ifdef __arm__
 #define FAST __attribute__((section(".iwram.draw"), target("arm"), noinline, long_call))
+#else
+#define FAST __attribute__((noinline)) // the host parse in make test: no IWRAM or ARM there
+#endif
 #ifdef QA_WILD
 #define QA_WILD_ON 1
 #else
