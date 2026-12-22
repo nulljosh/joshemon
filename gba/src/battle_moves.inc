@@ -41,7 +41,7 @@ static int guard_ok(int side) {
   return ok;
 }
 static void side_note(int side, const char *what) { blen = 0; label(side); cat(what); bsay(buf); }
-// why side can't use move id right now (TAUNT, TORMENT), or 0 when it can
+// why side can't choose move id this turn (TAUNT, TORMENT), or 0 when it can
 static const char *blocked_by(int side, int id) {
   Fx *f = &B.fx[side];
   return f->taunt && taunt_blocks(id) ? "taunt" : f->torment && torment_blocks(id, f->last) ? "torment" : 0;
