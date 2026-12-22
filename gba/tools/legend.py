@@ -1,6 +1,7 @@
 # python3 tools/legend.py [--png DIR]: draws the late legends (#106 THALASSOR, the sea sleeper; #107 CAELITH, the sky sleeper) as 64x64 sprites, front and back,
 # from layered shapes: each part has a 3-step colour ramp, light from the top left, a dark outline round the whole creature
 # and a darker seam where a part overlaps the one behind it. Writes them into data/art.c.gz (the art tables, kept gzipped) after the first 105 creatures.
+# Redraws of those 105 go in REDRAWN. python3 tools/legend.py --sheet DIR [N ...] (default 1 to 10) puts old and new side by side; run it before writing.
 import gzip
 import math, re, sys
 from PIL import Image, ImageDraw
@@ -149,9 +150,28 @@ def to_gba(img):  # 64 4bpp tiles, 16 BGR555 colours (0 clear), and the lowest i
     feet = max(y for y in range(64) for x in range(64) if img.getpixel((x, y))[3])
     return tiles, pal, feet
 
-def patch(art, name, n_old, items, fmt):  # keep the first n_old entries, then ours
+REDRAWN = {}  # redraws of the first 105, each replacing the old art in place: dex number: (front function, back function)
+
+def table(art, name):  # one array's values, as text
     i = art.index(name); j = art.index('{', i); k = art.index('};', j)
-    vals = re.findall(r'0x[0-9a-fA-F]+|\d+', art[j + 1:k])[:n_old] + [fmt(v) for v in items]
+    return i, j, k, re.findall(r'0x[0-9a-fA-F]+|\d+', art[j + 1:k])
+
+def baked(art, n, back):  # creature n's sprite as it is in the art tables now
+    k = (n - 1) * 2 + back
+    tiles = [int(v, 0) for v in table(art, 'ART_TILES[')[3][k * 512:(k + 1) * 512]]
+    pal = [int(v, 0) for v in table(art, 'ART_PAL[')[3][k * 16:(k + 1) * 16]]
+    img = Image.new('RGBA', (64, 64), (0, 0, 0, 0))
+    for y in range(64):
+        for x in range(64):
+            c = tiles[(y // 8 * 8 + x // 8) * 8 + y % 8] >> (4 * (x % 8)) & 15
+            if c: img.putpixel((x, y), tuple((pal[c] >> s & 31) << 3 for s in (0, 5, 10)) + (255,))
+    return img
+
+def patch(art, name, n_old, items, fmt, swap=()):  # keep the first n_old entries (swap: (start, values) written over them), then ours
+    i, j, k, vals = table(art, name)
+    vals = vals[:n_old]
+    for at, new in swap: vals[at:at + len(new)] = [fmt(v) for v in new]
+    vals += [fmt(v) for v in items]
     head = re.sub(r'\[\d+\]', '[%d]' % len(vals), art[i:j], count=1)
     body = ',\n'.join(','.join(vals[a:a + 16]) for a in range(0, len(vals), 16))
     return art[:i] + head + '{\n' + body + '\n' + art[k:]
@@ -162,12 +182,25 @@ if __name__ == '__main__':
         d = sys.argv[sys.argv.index('--png') + 1]; sheet = Image.new('RGBA', (128 * len(mons), 64), (255, 0, 255, 255))
         for i, (f, b) in enumerate(mons): sheet.paste(f, (128 * i, 0), f); sheet.paste(b, (128 * i + 64, 0), b)
         sheet.resize((sheet.width * 4, 256), Image.NEAREST).save(d + '/legends.png'); sys.exit()
+    if '--sheet' in sys.argv:  # a row per creature: old front and back, then the redraw's if REDRAWN has one
+        i = sys.argv.index('--sheet'); d = sys.argv[i + 1]; ids = [int(a) for a in sys.argv[i + 2:]] or list(range(1, 11))
+        art = gzip.open('data/art.c.gz', 'rt').read(); sheet = Image.new('RGBA', (256, 64 * len(ids)), (255, 0, 255, 255))
+        for row, n in enumerate(ids):
+            imgs = [baked(art, n, 0), baked(art, n, 1)] + [draw() for draw in REDRAWN.get(n, ())]
+            for col, img in enumerate(imgs): sheet.paste(img, (64 * col, 64 * row), img)
+        sheet.resize((1024, sheet.height * 4), Image.NEAREST).save(d + '/sheet.png'); sys.exit()
+    swap_tiles, swap_pals, swap_feet = [], [], []
+    for n, draws in REDRAWN.items():
+        for back, draw in enumerate(draws):
+            t, p, ft = to_gba(draw()); k = (n - 1) * 2 + back
+            swap_tiles.append((k * 512, t)); swap_pals.append((k * 16, p))
+            if not back: swap_feet.append((n - 1, [ft]))
     tiles, pals, feet = [], [], []
     for f, b in mons:
         for img in (f, b): t, p, ft = to_gba(img); tiles += t; pals += p
         feet.append(to_gba(f)[2])
     art = gzip.open('data/art.c.gz', 'rt').read()
-    art = patch(art, 'ART_TILES[', 105 * 2 * 512, tiles, hex)
-    art = patch(art, 'ART_PAL[', 105 * 2 * 16, pals, str)
-    art = patch(art, 'MON_FEET[', 105, feet, str)
+    art = patch(art, 'ART_TILES[', 105 * 2 * 512, tiles, hex, swap_tiles)
+    art = patch(art, 'ART_PAL[', 105 * 2 * 16, pals, str, swap_pals)
+    art = patch(art, 'MON_FEET[', 105, feet, str, swap_feet)
     gzip.open('data/art.c.gz', 'wt').write(art)
