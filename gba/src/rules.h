@@ -21,3 +21,5 @@ int exp_gain(int base_exp, int foe_level);
 int pick_slot(int r100);
 // TAUNT blocks Gen 3's power-0 moves. Here the moves that set their own damage have power 0 too, so they're named.
 int taunt_blocks(int move_id);
+// TORMENT stops the move the creature used last (last 0 means none yet). STRUGGLE is exempt.
+int torment_blocks(int move_id, int last_id);

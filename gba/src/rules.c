@@ -80,3 +80,5 @@ int taunt_blocks(int id) {
   for (unsigned i = 0; i < sizeof HITS / sizeof *HITS; i++) if (HITS[i] == id) return 0;
   return 1;
 }
+// pokeruby: TORMENT stops a creature from using the move it used last. STRUGGLE is never stopped, or a creature with no PP left could be stuck on it.
+int torment_blocks(int id, int last) { return id && id != 165 && id == last; }
