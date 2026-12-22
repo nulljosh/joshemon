@@ -92,7 +92,8 @@ struct Screen: View {
             width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4,
             space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue),
             provider: CGDataProvider(data: Data(pixels) as CFData)!, decode: nil, shouldInterpolate: false, intent: .defaultIntent)!
-        return Image(decorative: image, scale: 1).interpolation(.none).resizable().aspectRatio(contentMode: .fit)
+        let bitmap = NSImage(cgImage: image, size: NSSize(width: width, height: height))
+        return Image(nsImage: bitmap).interpolation(.none).resizable().aspectRatio(contentMode: .fit)
     }
 }
 
