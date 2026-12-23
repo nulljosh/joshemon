@@ -8,7 +8,7 @@ enum { MV_MIST = 54, MV_SURF = 57, MV_LEECH_SEED = 73, MV_STUN_SPORE = 78, MV_EA
   MV_SHADOW_BALL = 247, MV_NATURE_POWER = 267, MV_REFRESH = 287, MV_MUD_SPORT = 300, MV_AROMATHERAPY = 312,
   MV_ODOR_SLEUTH = 316, MV_BLOCK = 335, MV_WATER_SPORT = 346, MV_FLAIL = 175, MV_REVERSAL = 179,
   MV_SANDSTORM = 201, MV_RAIN_DANCE = 240, MV_SUNNY_DAY = 241, MV_HAIL = 258, MV_TORMENT = 259, MV_TAUNT = 269, MV_DISABLE = 50,
-  MV_ENCORE = 227 };
+  MV_ENCORE = 227, MV_PERISH_SONG = 195 };
 static u8 weather, wturns; // 0 none, 1 rain, 2 sun, 3 sand, 4 hail; wturns 0 means it never ends (DUNE ROAD)
 static const char *const WX_UP[] = { "", "It started to rain!", "The sunlight got bright!", "A sandstorm brewed!", "It started to hail!" };
 static const char *const WX_ON[] = { "", "Rain continues to fall.", "The sunlight is strong.", "The sandstorm rages.", "Hail continues to fall." };
@@ -82,6 +82,10 @@ static int special_move(int side, int id) {
     while (k < 4 && !(d->moves[k].id == m && d->moves[k].pp)) k++;
     if (k == 4) break;
     g->encore = 3; g->encored = m; bsayf(o, " got an ENCORE!"); return R_NONE; } // ponytail: fixed 3 turns for now
+  case MV_PERISH_SONG: // everyone out hears it and faints when the count runs out, 3 turns on; it fails when all of them already have it
+    if ((!B.m[ME]->hp || f->perish) && (!B.m[FOE]->hp || g->perish)) break;
+    for (int s = 0; s < 2; s++) if (B.m[s]->hp && !B.fx[s].perish) B.fx[s].perish = 3;
+    bsay("All those who hear the song will faint in 3 turns!"); return R_NONE;
   case MV_TORMENT: if (g->torment) break; g->torment = 1; bsayf(o, " was subjected to TORMENT!"); return R_NONE; // lasts until it switches out
   case MV_MEAN_LOOK: case MV_SPIDER_WEB: case MV_BLOCK: if (g->trap) break; g->trap = 1; bsayf(o, " can't escape now!"); return R_NONE;
   case MV_MUD_SPORT: case MV_WATER_SPORT: f->sport |= id == MV_MUD_SPORT ? 1 : 2; bsay(id == MV_MUD_SPORT ? "ELECTRIC's power was weakened!" : "FIRE's power was weakened!"); return R_NONE;
@@ -130,6 +134,11 @@ static int moves_end_of_turn(void) {
     u8 *t[4] = { &f->mist, &f->refl, &f->light, &f->safe };
     for (int k = 0; k < 4; k++) if (*t[k] && !--*t[k]) side_note(s, OFF[k]);
     Mon *m = B.m[s], *o = B.m[s ^ 1];
+    if (f->perish && m->hp) { // PERISH SONG: the count falls each turn, and at 0 the creature faints
+      blen = 0; label(s); cat("'s perish count fell to "); cat_num(--f->perish); cat("!"); bsay(buf);
+      if (!f->perish) hit(s, m->hp);
+      if (!m->hp) { int r = faint(s); if (r) return r; }
+    }
     if (f->seed && m->hp && o->hp) {
       int dmg = m->stats[0] / 8; if (dmg < 1) dmg = 1; if (dmg > m->hp) dmg = m->hp;
       hit(s, dmg); o->hp = o->hp + dmg > o->stats[0] ? o->stats[0] : o->hp + dmg; drain(s ^ 1);
