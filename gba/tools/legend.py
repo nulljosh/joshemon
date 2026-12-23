@@ -20,6 +20,8 @@ RAMPS = {
     'hide': [(32, 80, 96), (64, 128, 112), (120, 184, 136)],  # shadows lean blue, light leans yellow-green
     'mint': [(112, 168, 168), (192, 232, 208), (192, 232, 208)],
     'thorn': [(88, 48, 104), (160, 80, 136), (232, 136, 168)],
+    'coat': [(136, 32, 64), (216, 76, 40), (248, 144, 48)],  # shadows lean crimson, light leans orange
+    'char': [(56, 32, 64), (96, 52, 80), (152, 84, 96)],
 }
 
 def bez(p, t):  # quadratic or cubic bezier point
@@ -252,6 +254,119 @@ def thornwarden_back():
     glow = stroke((37, 29), (43, 46), RAMPS['leaf'][0]) + stroke((34, 30), (16, 36), RAMPS['leaf'][0])
     return s.render(glow, LINE)
 
+SOOT = (40, 16, 40)  # the fire line's outline
+
+def flame(s, x, y, w, h):  # a three-tongued flame standing on (x, y), gold at the heart
+    for ramp, k in (('coat', 1), ('gold', 0.55)):
+        s.poly(ramp, [(x + dx * w * k, y + dy * h * k) for dx, dy in
+                      ((-1, 0), (-1, -.65), (-.4, -.4), (0, -1), (.4, -.5), (1, -.75), (1, 0), (0, .25))])
+
+def glare(x, y):  # the fire line's eye: a gold slit under a slanted brow
+    white, gold = RAMPS['plume'][2], RAMPS['gold'][1]
+    return stroke((x - 1, y - 2), (x + 4, y), SOOT) + [(x, y, white), (x + 1, y, gold), (x + 2, y, SOOT), (x + 1, y + 1, SOOT), (x + 2, y + 1, gold)]
+
+def kindlit_front():  # #4: a sitting fire kit, tall ears, a flame held high on its tail
+    s = Sprite()
+    s.tube('coat', [(42, 54), (62, 56), (56, 34)], 4, 3)                                       # tail
+    flame(s, 56, 35, 8, 24)
+    s.tube('char', [(34, 46), (33, 52), (32, 59)], 3, 3)                                       # far fore leg
+    s.poly('coat', [(24, 18), (41, 2), (36, 26)])                                              # far ear
+    s.tube('coat', [(24, 34), (28, 44), (38, 49)], 9, 11)                                      # body
+    s.oval('coat', (30, 38, 52, 60))                                                           # haunch
+    s.oval('char', (37, 55, 53, 62))                                                           # hind paw
+    s.tube('plume', [(19, 36), (20, 46), (27, 52)], 5, 3)                                      # chest
+    s.tube('char', [(24, 45), (21, 52), (20, 60)], 4, 3)                                       # near fore leg
+    s.poly('coat', [(8, 20), (6, 1), (23, 13)]); s.poly('char', [(10, 15), (9, 6), (17, 13)])  # near ear
+    s.oval('coat', (8, 11, 36, 35))                                                            # head
+    s.poly('plume', [(5, 27), (15, 26), (26, 31), (35, 29), (29, 37), (17, 39), (8, 35)])      # cheek ruff
+    s.poly('plume', [(2, 28), (11, 23), (17, 31), (5, 33)])                                    # muzzle
+    glow = glare(13, 22) + [(2, 28, SOOT), (3, 28, SOOT)] + stroke((4, 31), (12, 31), SOOT)
+    return s.render(glow, SOOT)
+
+def kindlit_back():
+    s = Sprite()
+    s.poly('coat', [(26, 20), (20, 1), (40, 14)])                                              # far ear
+    s.tube('coat', [(30, 36), (28, 50), (26, 70)], 10, 18)                                     # back
+    s.poly('coat', [(42, 18), (60, 3), (54, 28)]); s.poly('char', [(47, 18), (56, 9), (52, 23)])  # near ear
+    s.oval('coat', (25, 12, 53, 39))                                                           # back of the head
+    s.poly('plume', [(48, 29), (60, 30), (54, 37), (42, 38)])                                  # cheek, turned away
+    s.tube('coat', [(26, 60), (4, 62), (10, 38)], 6, 4)                                        # tail
+    flame(s, 11, 39, 9, 27)
+    glow = stroke((35, 36), (30, 60), RAMPS['coat'][0])                                        # spine
+    return s.render(glow, SOOT)
+
+def flarox_front():  # #5: a long fox at full run, flame mane and brush streaming behind
+    s = Sprite()
+    flame(s, 52, 34, 11, 32)                                                                   # brush
+    s.tube('coat', [(46, 40), (54, 36), (54, 28)], 5, 6)                                       # root of the tail
+    s.tube('char', [(28, 40), (16, 50), (3, 46)], 4, 2)                                        # far legs
+    s.tube('char', [(48, 40), (60, 44), (61, 56)], 4, 2)
+    s.tube('coat', [(21, 31), (34, 26), (49, 39)], 10, 8)                                      # body
+    s.poly('gold', [(16, 16), (42, 9), (33, 21), (48, 24), (31, 29), (36, 40), (19, 34)])      # mane
+    s.tube('plume', [(17, 35), (24, 42), (36, 39)], 5, 2)                                      # chest and belly
+    s.tube('coat', [(47, 38), (38, 49), (50, 55)], 7, 3)                                       # near hind leg
+    s.tube('char', [(50, 55), (56, 60), (45, 61)], 3, 2)
+    s.tube('coat', [(24, 38), (22, 50), (13, 53)], 6, 3)                                       # near fore leg
+    s.tube('char', [(14, 53), (8, 55), (6, 60)], 3, 2)
+    s.poly('coat', [(17, 20), (33, 2), (30, 23)])                                              # ear
+    s.oval('coat', (8, 15, 29, 34))                                                            # head
+    s.poly('coat', [(1, 33), (10, 22), (19, 31), (4, 36)])                                     # snout
+    s.poly('plume', [(3, 35), (15, 31), (25, 34), (13, 39)])                                   # jaw
+    glow = glare(12, 23) + [(1, 32, SOOT), (2, 32, SOOT)] + stroke((3, 35), (15, 32), SOOT)
+    return s.render(glow, SOOT)
+
+def flarox_back():
+    s = Sprite()
+    s.tube('char', [(44, 42), (56, 48), (58, 60)], 4, 3)                                       # fore leg
+    s.tube('coat', [(22, 70), (18, 42), (43, 29)], 15, 9)                                      # back
+    s.poly('coat', [(36, 18), (30, 1), (48, 14)])                                              # far ear
+    s.oval('coat', (37, 13, 57, 32))                                                           # back of the head
+    s.poly('coat', [(52, 18), (63, 27), (60, 31), (50, 29)])                                   # snout, turned away
+    s.poly('coat', [(47, 16), (58, 2), (56, 22)])                                              # near ear
+    s.poly('gold', [(52, 30), (38, 24), (38, 30), (20, 28), (30, 37), (16, 46), (32, 44), (32, 54), (46, 40)])  # mane
+    s.tube('coat', [(22, 58), (4, 56), (11, 36)], 6, 7)                                        # brush
+    flame(s, 12, 37, 11, 34)
+    glow = stroke((31, 45), (23, 61), RAMPS['coat'][0])                                        # spine
+    return s.render(glow, SOOT)
+
+def infernyx_front():  # #6: an upright brawler in a wide stance, both fists alight
+    s = Sprite()
+    flame(s, 36, 22, 17, 22)                                                                   # mane
+    flame(s, 54, 20, 8, 19)                                                                    # far fist's fire
+    s.tube('coat', [(39, 27), (56, 34), (54, 20)], 5, 4)                                       # far arm
+    s.oval('char', (48, 12, 60, 24))
+    s.tube('coat', [(35, 43), (52, 44), (53, 59)], 7, 4)                                       # far leg
+    s.poly('char', [(47, 63), (49, 56), (58, 57), (62, 63)])
+    s.poly('coat', [(16, 24), (26, 20), (44, 24), (39, 36), (38, 46), (23, 46), (23, 34)])     # torso
+    s.poly('plume', [(22, 27), (31, 30), (40, 27), (36, 36), (31, 39), (26, 35)])              # chest
+    s.tube('char', [(23, 45), (30, 48), (38, 45)], 3, 3)                                       # belt
+    s.tube('coat', [(25, 47), (9, 45), (11, 59)], 8, 4)                                        # near leg
+    s.poly('char', [(2, 63), (6, 56), (16, 56), (18, 63)])
+    s.oval('coat', (19, 9, 39, 28))                                                            # head
+    s.poly('plume', [(17, 22), (27, 19), (31, 26), (21, 29)])                                  # muzzle
+    flame(s, 9, 40, 9, 22)                                                                     # near fist's fire
+    s.tube('coat', [(21, 26), (4, 27), (8, 40)], 6, 4)                                         # near arm
+    s.oval('char', (3, 36, 18, 50))
+    glow = glare(23, 17) + [(17, 22, SOOT), (18, 22, SOOT)] + stroke((19, 26), (27, 26), SOOT)
+    glow += stroke((31, 31), (31, 43), RAMPS['coat'][0]) + stroke((5, 41), (15, 41), SOOT)
+    return s.render(glow, SOOT)
+
+def infernyx_back():
+    s = Sprite()
+    flame(s, 9, 24, 8, 23)                                                                     # left fist's fire
+    s.tube('coat', [(22, 36), (2, 40), (10, 24)], 7, 5)                                        # left arm
+    s.oval('char', (3, 16, 17, 30))
+    s.poly('coat', [(14, 34), (28, 28), (50, 32), (44, 50), (46, 64), (20, 64), (22, 50)])     # back
+    s.tube('char', [(21, 57), (33, 61), (45, 57)], 4, 4)                                       # belt
+    s.oval('coat', (25, 13, 46, 34))                                                           # back of the head
+    s.poly('plume', [(42, 25), (50, 28), (46, 32), (39, 32)])                                  # muzzle, turned away
+    flame(s, 33, 31, 16, 31)                                                                   # mane
+    flame(s, 56, 38, 8, 22)                                                                    # right fist's fire
+    s.tube('coat', [(46, 37), (62, 48), (56, 40)], 7, 5)                                       # right arm
+    s.oval('char', (49, 33, 63, 47))
+    glow = stroke((33, 36), (33, 54), RAMPS['coat'][0])                                        # spine
+    return s.render(glow, SOOT)
+
 def to_gba(img):  # 64 4bpp tiles, 16 BGR555 colours (0 clear), and the lowest inked row
     cols = sorted({img.getpixel((x, y))[:3] for y in range(64) for x in range(64) if img.getpixel((x, y))[3]})
     assert len(cols) <= 15, len(cols)
@@ -272,6 +387,9 @@ REDRAWN = {  # redraws of the first 105, each replacing the old art in place: de
     1: (sprigling_front, sprigling_back),
     2: (bramblet_front, bramblet_back),
     3: (thornwarden_front, thornwarden_back),
+    4: (kindlit_front, kindlit_back),
+    5: (flarox_front, flarox_back),
+    6: (infernyx_front, infernyx_back),
 }
 
 def table(art, name):  # one array's values, as text
