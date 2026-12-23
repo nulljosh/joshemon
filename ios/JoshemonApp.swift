@@ -91,6 +91,8 @@ struct DirectionPad: View {
 }
 
 struct Handheld: View {
+    @Environment(\.scenePhase) private var phase
+
     var body: some View {
         VStack(spacing: 0) {
             ZStack {
@@ -121,22 +123,9 @@ struct Handheld: View {
         }
         .background(Color.white.ignoresSafeArea())
         .preferredColorScheme(.light)
-    }
-}
-
-@main
-struct JoshemonApp: App {
-    @Environment(\.scenePhase) private var phase
-
-    init() { try? AVAudioSession.sharedInstance().setCategory(.playback) }
-
-    var body: some Scene {
-        WindowGroup {
-            Handheld()
-                .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)) { note in
-                    let type = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
-                    if type == AVAudioSession.InterruptionType.ended.rawValue { resume() }
-                }
+        .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)) { note in
+            let type = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+            if type == AVAudioSession.InterruptionType.ended.rawValue { resume() }
         }
         .onChange(of: phase) { now in
             if now == .active { resume() } else { player_run(0) }
@@ -147,5 +136,16 @@ struct JoshemonApp: App {
     private func resume() {
         try? AVAudioSession.sharedInstance().setActive(true)
         player_run(1)
+    }
+}
+
+@main
+struct JoshemonApp: App {
+    init() { try? AVAudioSession.sharedInstance().setCategory(.playback) }
+
+    var body: some Scene {
+        WindowGroup {
+            Handheld()
+        }
     }
 }
