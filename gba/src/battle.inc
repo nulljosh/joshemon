@@ -38,7 +38,7 @@ static const char *const STAT_NAME[] = { "", "ATTACK", "DEFENSE", "SP. ATK", "SP
 static const u8 ACC[13][2] = {{33,100},{36,100},{43,100},{50,100},{60,100},{75,100},{1,1},{133,100},{166,100},{2,1},{233,100},{133,50},{3,1}};
 static const s8 SINE10[11] = { 0, 3, 6, 8, 10, 10, 10, 8, 6, 3, 0 }; // round(sin(t/10 * pi) * 10), the lunge
 
-typedef struct { u8 protect, protn, endure, acted, focus, seed, fore, trap, sport, mist, refl, light, safe, taunt, torment, disable, encore, perish; u16 last, disabled, encored; int took; } Fx; // battle_moves.inc
+typedef struct { u8 protect, protn, endure, acted, focus, seed, fore, trap, sport, mist, refl, light, safe, taunt, torment, disable, encore, perish, spikes; u16 last, disabled, encored; int took; } Fx; // battle_moves.inc
 typedef struct {
   Mon foe; Mon *m[2]; int mi, scene, tries;
   int shown[2];     // HP on the bars, x16 so the drain can move in fractions
@@ -52,7 +52,7 @@ typedef struct {
   const Trainer *tr; int tlook, ti, show_tr; Mon tparty[6]; // a trainer's team, the one out now, their portrait on screen
 } Battle;
 static Battle B;
-static void fx_obj(void);
+static void fx_obj(void); static int hazard(int side);
 static void move_anim(int side, const Move *M, int fixed);
 static int fishing; static int wild_kind(int kind);
 static int story_battle; // the PROF's rescue: no BAG, no running
@@ -201,7 +201,7 @@ static void on_entry(int side) { // INTIMIDATE and PRESSURE speak once both crea
 
 static int first_alive(void) { for (int i = 0; i < S.nparty; i++) if (S.party[i].hp) return i; return -1; }
 static void new_side(int side) { for (int i = 0; i < 8; i++) B.st[side][i] = 6; B.conf[side] = B.flinch[side] = B.tox[side] = B.ffire[side] = B.pend[side] = 0; B.fresh[side] = 1;
-  Fx *f = &B.fx[side]; Fx keep = *f; memset(f, 0, sizeof *f); f->mist = keep.mist; f->refl = keep.refl; f->light = keep.light; f->safe = keep.safe; // the side's 5-turn effects stay
+  Fx *f = &B.fx[side]; Fx keep = *f; memset(f, 0, sizeof *f); f->mist = keep.mist; f->refl = keep.refl; f->light = keep.light; f->safe = keep.safe; f->spikes = keep.spikes; // the side's 5-turn effects and SPIKES stay
   B.fx[side ^ 1].trap = 0; } // a MEAN LOOK ends when its user leaves
 
 static void anim_exp(Mon *m, u32 to) {
@@ -263,7 +263,7 @@ static int faint(int side) {
     if (!B.tr || ++B.ti >= B.tr->nparty) return R_WIN;
     B.m[FOE] = &B.tparty[B.ti]; B.shown[FOE] = B.m[FOE]->hp * 16; new_side(FOE); B.hide[FOE] = 1; B.swapped = 1; mark(S.seen, B.m[FOE]->id);
     blen = 0; cat(B.tr->name); cat(" sent out "); cat(mon_name(B.m[FOE])); cat("!"); bsay(buf); pop_in(FOE);
-    return R_NONE;
+    return hazard(FOE);
   }
   if (first_alive() < 0) {
     blen = 0; cat(PLAYER_NAME); cat(" is out of usable creatures!"); bsay(buf);
@@ -275,7 +275,7 @@ static int faint(int side) {
   int i = -1; while (i < 0 || !S.party[i].hp) { team_start = first_alive(); i = team_screen(1, 0, "Choose a creature."); }
   B.mi = i; B.m[ME] = &S.party[i]; B.shown[ME] = B.m[ME]->hp * 16; new_side(ME); B.hide[ME] = 1; B.swapped = 1;
   blen = 0; cat("Go! "); cat(mon_name(B.m[ME])); cat("!"); bsay(buf); pop_in(ME);
-  return R_NONE;
+  return hazard(ME);
 }
 
 // ---------- moves (game.js useMove, takeTurn, endOfTurn)
