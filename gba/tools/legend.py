@@ -16,6 +16,10 @@ RAMPS = {
     'plume': [(168, 176, 200), (232, 236, 244), (255, 255, 255)],
     'gold': [(176, 120, 32), (232, 184, 56), (252, 228, 120)],
     'sky': [(48, 112, 184), (96, 168, 232), (168, 216, 248)],
+    'leaf': [(24, 104, 80), (56, 168, 88), (152, 224, 112)],
+    'hide': [(32, 80, 96), (64, 128, 112), (120, 184, 136)],  # shadows lean blue, light leans yellow-green
+    'mint': [(112, 168, 168), (192, 232, 208), (192, 232, 208)],
+    'thorn': [(88, 48, 104), (160, 80, 136), (232, 136, 168)],
 }
 
 def bez(p, t):  # quadratic or cubic bezier point
@@ -36,7 +40,7 @@ class Sprite:
         return s.add(ramp, d)
     def poly(s, ramp, pts): return s.add(ramp, lambda g: g.polygon(pts, fill=1))
     def oval(s, ramp, box): return s.add(ramp, lambda g: g.ellipse(box, fill=1))
-    def render(s, glow=()):
+    def render(s, glow=(), out=OUT):  # out: the outline's colour
         px = [[None] * 64 for _ in range(64)]; who = [[-1] * 64 for _ in range(64)]
         for k, (ramp, m) in enumerate(s.layers):
             for y in range(64):
@@ -53,7 +57,7 @@ class Sprite:
                 else: c = ramp[1]
                 if any(0 <= x + dx < 64 and 0 <= y + dy < 64 and who[y + dy][x + dx] >= 0 and who[y + dy][x + dx] < k and not inside(k, x + dx, y + dy)
                        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))) and s.layers[k][0] != 'foam':
-                    c = ramp[0] if c != ramp[0] else OUT  # a seam where this part sits over the one behind
+                    c = ramp[0] if c != ramp[0] else out  # a seam where this part sits over the one behind
                 px[y][x] = c
         for (x, y, c) in glow: px[y][x] = c
         img = Image.new('RGBA', (64, 64), (0, 0, 0, 0))
@@ -61,7 +65,7 @@ class Sprite:
             for x in range(64):
                 if px[y][x]: img.putpixel((x, y), px[y][x] + (255,))
                 elif any(0 <= x + dx < 64 and 0 <= y + dy < 64 and px[y + dy][x + dx] for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
-                    img.putpixel((x, y), OUT + (255,))
+                    img.putpixel((x, y), out + (255,))
         return img
 
 EYE, GLOW, WHITE = (250, 250, 240), (120, 250, 240), (250, 250, 240)
@@ -134,6 +138,120 @@ def caelith_back():
     glow = [(32, y, OUT) for y in range(32, 54, 3)]                                            # spine feathers
     return s.render(glow)
 
+LINE, RED = (12, 36, 48), (216, 56, 72)  # the grass line's outline and eye
+
+def stroke(a, b, c):  # one-pixel line, as glow pixels
+    n = max(abs(b[0] - a[0]), abs(b[1] - a[1]), 1)
+    return [(round(a[0] + (b[0] - a[0]) * i / n), round(a[1] + (b[1] - a[1]) * i / n), c) for i in range(n + 1)]
+
+def eye(x, y):  # a narrow eye under a heavy brow
+    return stroke((x - 1, y - 1), (x + 3, y), LINE) + [(x, y, EYE), (x + 1, y, RED), (x + 2, y, LINE), (x + 1, y + 1, LINE)]
+
+def spikes(s, spots):  # thorns: (base x, base y, tip x, tip y)
+    for (x, y, tx, ty) in spots: s.poly('thorn', [(x - 3, y + 2), (tx, ty), (x + 4, y + 3)])
+
+def leaf(s, pts): s.poly('leaf', pts)
+
+def sprigling_front():  # #1: a small sitting cub under two wide head leaves, half asleep
+    s = Sprite()
+    s.tube('hide', [(44, 52), (62, 52), (58, 36)], 4, 2)
+    leaf(s, [(58, 38), (52, 30), (62, 24), (62, 34)])                                          # tail leaf
+    s.oval('hide', (20, 34, 50, 60))                                                           # body
+    s.oval('mint', (22, 42, 36, 58))                                                           # chest
+    s.oval('hide', (36, 44, 54, 61))                                                           # haunch
+    s.oval('hide', (38, 55, 52, 62)); s.oval('hide', (17, 53, 29, 62))                         # feet
+    s.oval('hide', (8, 22, 40, 47))                                                            # head
+    s.oval('mint', (9, 36, 23, 46))                                                            # muzzle
+    leaf(s, [(26, 25), (18, 10), (6, 5), (1, 8), (5, 19), (15, 26)])
+    leaf(s, [(26, 25), (34, 9), (48, 2), (62, 4), (55, 18), (40, 26)])
+    s.tube('leaf', [(25, 30), (24, 24), (27, 19)], 2, 1)                                       # stem
+    glow = stroke((24, 23), (6, 10), RAMPS['leaf'][0]) + stroke((29, 23), (54, 8), RAMPS['leaf'][0])
+    glow += eye(14, 33) + stroke((10, 42), (17, 42), LINE) + [(11, 38, LINE)]
+    return s.render(glow, LINE)
+
+def sprigling_back():
+    s = Sprite()
+    s.tube('hide', [(20, 56), (0, 54), (6, 34)], 6, 2)
+    leaf(s, [(6, 36), (1, 26), (8, 18), (13, 30)])
+    s.oval('hide', (12, 34, 52, 72))
+    s.oval('hide', (20, 18, 52, 46))
+    leaf(s, [(36, 22), (27, 7), (12, 3), (4, 7), (9, 18), (24, 24)])
+    leaf(s, [(36, 22), (44, 7), (56, 2), (62, 6), (59, 18), (46, 25)])
+    s.tube('leaf', [(36, 30), (35, 22), (37, 16)], 2, 1)
+    glow = stroke((33, 20), (9, 8), RAMPS['leaf'][0]) + stroke((40, 20), (57, 7), RAMPS['leaf'][0])
+    glow += stroke((34, 46), (32, 62), RAMPS['hide'][0])                                       # spine
+    return s.render(glow, LINE)
+
+def bramblet_front():  # #2: a lean prowler, head low, back arched and thorned
+    s = Sprite()
+    s.tube('hide', [(32, 42), (28, 50), (32, 59)], 4, 3)                                       # far legs
+    s.tube('hide', [(54, 40), (62, 50), (58, 59)], 4, 3)
+    s.tube('hide', [(52, 34), (64, 26), (56, 10)], 4, 2)                                       # tail
+    leaf(s, [(57, 13), (46, 8), (50, 1), (59, 4)])
+    spikes(s, [(24, 30, 26, 12), (33, 25, 39, 7), (42, 26, 52, 12), (50, 32, 62, 25)])
+    s.tube('hide', [(22, 40), (36, 22), (50, 38)], 9, 9)                                       # arched body
+    s.tube('mint', [(20, 45), (32, 40), (42, 43)], 4, 2)                                       # belly
+    s.tube('hide', [(46, 40), (58, 50), (46, 59)], 7, 3)                                       # near hind leg
+    s.tube('hide', [(24, 40), (20, 50), (14, 59)], 6, 3)                                       # near fore leg
+    s.oval('hide', (8, 56, 20, 62)); s.oval('hide', (38, 56, 50, 62))                          # paws
+    leaf(s, [(17, 33), (24, 19), (34, 16), (30, 28), (23, 37)])                                # swept-back ear leaf
+    s.oval('hide', (6, 31, 27, 48))                                                            # head
+    s.poly('mint', [(2, 42), (10, 39), (19, 46), (12, 50), (4, 47)])                           # jaw
+    glow = eye(11, 37) + stroke((3, 45), (14, 45), LINE) + [(5, 46, EYE), (10, 46, EYE)]
+    glow += stroke((21, 33), (31, 19), RAMPS['leaf'][0])
+    return s.render(glow, LINE)
+
+def bramblet_back():
+    s = Sprite()
+    s.tube('hide', [(16, 56), (-2, 40), (8, 16)], 5, 2)
+    leaf(s, [(8, 19), (1, 10), (8, 1), (15, 10)])
+    s.tube('hide', [(22, 70), (14, 40), (42, 30)], 15, 10)
+    s.tube('hide', [(46, 40), (52, 50), (58, 58)], 5, 3)                                       # fore leg
+    leaf(s, [(38, 22), (26, 14), (22, 3), (36, 8), (46, 18)])                                  # far ear leaf
+    s.oval('hide', (36, 15, 58, 36))
+    s.poly('mint', [(52, 24), (62, 29), (60, 34), (50, 33)])                                   # jaw, turned away
+    leaf(s, [(46, 20), (48, 8), (60, 2), (58, 13), (52, 23)])
+    spikes(s, [(36, 32, 24, 20), (27, 38, 12, 28), (23, 47, 6, 40), (23, 57, 7, 53)])
+    glow = stroke((43, 17), (26, 7), RAMPS['leaf'][0]) + stroke((50, 18), (57, 6), RAMPS['leaf'][0])
+    return s.render(glow, LINE)
+
+def thornwarden_front():  # #3: a tall forest guard, deep chest, leaf mane, a branching thorn crest
+    s = Sprite()
+    s.tube('hide', [(34, 42), (38, 50), (34, 60)], 4, 3)                                       # far legs
+    s.tube('hide', [(56, 38), (62, 48), (60, 59)], 5, 3)
+    s.tube('thorn', [(21, 18), (34, 16), (46, 1)], 3, 1)                                       # far crest branch
+    s.tube('thorn', [(23, 19), (42, 24), (62, 10)], 3, 1)
+    spikes(s, [(34, 11, 33, 1), (49, 17, 54, 5), (46, 29, 52, 18), (56, 31, 63, 24)])
+    s.oval('hide', (36, 27, 62, 50))                                                           # rump
+    s.tube('hide', [(26, 34), (36, 34), (48, 40)], 12, 9)                                      # chest and back
+    s.tube('hide', [(26, 32), (18, 28), (18, 20)], 8, 6)                                       # neck
+    leaf(s, [(20, 22), (34, 24), (30, 29), (44, 34), (34, 36), (40, 46), (28, 41), (26, 50), (19, 38), (12, 42), (16, 30)])  # mane
+    s.tube('hide', [(48, 42), (60, 50), (48, 59)], 7, 3)                                       # near hind leg
+    s.tube('hide', [(22, 42), (16, 50), (18, 59)], 6, 4)                                       # near fore leg
+    s.poly('thorn', [(11, 62), (15, 56), (22, 56), (23, 62)]); s.poly('thorn', [(42, 62), (44, 56), (51, 56), (52, 62)])  # hooves
+    s.oval('hide', (9, 13, 27, 28))                                                            # head
+    s.poly('mint', [(2, 27), (10, 21), (20, 26), (14, 32), (4, 31)])                           # muzzle
+    s.tube('thorn', [(16, 16), (4, 12), (5, 1)], 3, 1)                                         # near crest branch
+    spikes(s, [(9, 12, 1, 9), (20, 13, 22, 1)])
+    glow = eye(12, 19) + stroke((3, 29), (13, 29), LINE) + [(4, 27, LINE)]
+    glow += stroke((22, 26), (34, 43), RAMPS['leaf'][0])
+    return s.render(glow, LINE)
+
+def thornwarden_back():
+    s = Sprite()
+    s.tube('thorn', [(36, 20), (16, 20), (4, 2)], 4, 1)                                        # crest, spread wide
+    s.tube('thorn', [(46, 20), (60, 18), (61, 2)], 4, 1)
+    spikes(s, [(12, 13, 2, 14), (21, 17, 20, 3), (58, 12, 50, 2)])
+    s.oval('hide', (4, 40, 52, 76))                                                            # haunches
+    s.tube('hide', [(28, 56), (30, 34), (42, 24)], 14, 7)                                      # back and neck
+    s.tube('hide', [(48, 46), (58, 52), (56, 61)], 5, 3)                                       # fore leg
+    s.oval('hide', (33, 13, 51, 30))                                                           # back of the head
+    s.poly('mint', [(48, 20), (58, 25), (55, 30), (46, 27)])
+    leaf(s, [(36, 28), (50, 30), (46, 34), (56, 42), (42, 41), (44, 50), (32, 42), (24, 48), (22, 36), (12, 36), (25, 29)])  # mane
+    spikes(s, [(24, 48, 10, 40), (21, 55, 5, 50), (22, 62, 7, 60)])
+    glow = stroke((37, 29), (43, 46), RAMPS['leaf'][0]) + stroke((34, 30), (16, 36), RAMPS['leaf'][0])
+    return s.render(glow, LINE)
+
 def to_gba(img):  # 64 4bpp tiles, 16 BGR555 colours (0 clear), and the lowest inked row
     cols = sorted({img.getpixel((x, y))[:3] for y in range(64) for x in range(64) if img.getpixel((x, y))[3]})
     assert len(cols) <= 15, len(cols)
@@ -150,7 +268,11 @@ def to_gba(img):  # 64 4bpp tiles, 16 BGR555 colours (0 clear), and the lowest i
     feet = max(y for y in range(64) for x in range(64) if img.getpixel((x, y))[3])
     return tiles, pal, feet
 
-REDRAWN = {}  # redraws of the first 105, each replacing the old art in place: dex number: (front function, back function)
+REDRAWN = {  # redraws of the first 105, each replacing the old art in place: dex number: (front function, back function)
+    1: (sprigling_front, sprigling_back),
+    2: (bramblet_front, bramblet_back),
+    3: (thornwarden_front, thornwarden_back),
+}
 
 def table(art, name):  # one array's values, as text
     i = art.index(name); j = art.index('{', i); k = art.index('};', j)
