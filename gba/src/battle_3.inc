@@ -156,6 +156,7 @@ static int battle_turn(void) {
     blen = 0; cat(mon_name(me)); cat(", come back!"); bsay(buf); if (abil(ME) == AB_NATURAL_CURE) { me->status = me->sleep = 0; B.tox[ME] = 0; }
     B.hide[ME] = 1; B.mi = i; B.m[ME] = &S.party[i]; B.shown[ME] = B.m[ME]->hp * 16; new_side(ME); hud(ME);
     blen = 0; cat("Go! "); cat(mon_name(B.m[ME])); cat("!"); bsay(buf); pop_in(ME);
+    { int hz = hazard(ME); if (hz) return hz; } // SPIKES on your side
   }
 
   int nf = 0; while (nf < 4 && B.m[FOE]->moves[nf].id) nf++;

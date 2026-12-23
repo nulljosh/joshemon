@@ -8,7 +8,7 @@ enum { MV_MIST = 54, MV_SURF = 57, MV_LEECH_SEED = 73, MV_STUN_SPORE = 78, MV_EA
   MV_SHADOW_BALL = 247, MV_NATURE_POWER = 267, MV_REFRESH = 287, MV_MUD_SPORT = 300, MV_AROMATHERAPY = 312,
   MV_ODOR_SLEUTH = 316, MV_BLOCK = 335, MV_WATER_SPORT = 346, MV_FLAIL = 175, MV_REVERSAL = 179,
   MV_SANDSTORM = 201, MV_RAIN_DANCE = 240, MV_SUNNY_DAY = 241, MV_HAIL = 258, MV_TORMENT = 259, MV_TAUNT = 269, MV_DISABLE = 50,
-  MV_ENCORE = 227, MV_PERISH_SONG = 195 };
+  MV_ENCORE = 227, MV_PERISH_SONG = 195, MV_SPIKES = 191 };
 static u8 weather, wturns; // 0 none, 1 rain, 2 sun, 3 sand, 4 hail; wturns 0 means it never ends (DUNE ROAD)
 static const char *const WX_UP[] = { "", "It started to rain!", "The sunlight got bright!", "A sandstorm brewed!", "It started to hail!" };
 static const char *const WX_ON[] = { "", "Rain continues to fall.", "The sunlight is strong.", "The sandstorm rages.", "Hail continues to fall." };
@@ -42,6 +42,14 @@ static int guard_ok(int side) {
   return ok;
 }
 static void side_note(int side, const char *what) { blen = 0; label(side); cat(what); bsay(buf); }
+// SPIKES (pokeruby: one layer): a creature that comes in on that side loses an eighth of its HP unless it flies or levitates
+static int hazard(int side) {
+  Mon *m = B.m[side];
+  if (!B.fx[side].spikes || !m->hp || has_type(m, TYPE_FLYING) || abil(side) == AB_LEVITATE) return R_NONE;
+  int dmg = m->stats[0] / 8; if (dmg < 1) dmg = 1;
+  hit(side, dmg); bsayf(side, " is hurt by SPIKES!");
+  return m->hp ? R_NONE : faint(side);
+}
 // why side can't choose move id this turn (TAUNT, TORMENT), or 0 when it can
 static const char *blocked_by(int side, int id) {
   Fx *f = &B.fx[side];
@@ -87,6 +95,7 @@ static int special_move(int side, int id) {
     for (int s = 0; s < 2; s++) if (B.m[s]->hp && !B.fx[s].perish) B.fx[s].perish = 3;
     bsay("All those who hear the song will faint in 3 turns!"); return R_NONE;
   case MV_TORMENT: if (g->torment) break; g->torment = 1; bsayf(o, " was subjected to TORMENT!"); return R_NONE; // lasts until it switches out
+  case MV_SPIKES: if (g->spikes) break; g->spikes = 1; side_note(o, " had SPIKES scattered around its feet!"); return R_NONE;
   case MV_MEAN_LOOK: case MV_SPIDER_WEB: case MV_BLOCK: if (g->trap) break; g->trap = 1; bsayf(o, " can't escape now!"); return R_NONE;
   case MV_MUD_SPORT: case MV_WATER_SPORT: f->sport |= id == MV_MUD_SPORT ? 1 : 2; bsay(id == MV_MUD_SPORT ? "ELECTRIC's power was weakened!" : "FIRE's power was weakened!"); return R_NONE;
   case MV_HEAL_BELL: case MV_AROMATHERAPY: {
