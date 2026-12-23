@@ -1,4 +1,4 @@
-// The cartridge player behind the Mac app, on mGBA's libmgba (MPL-2.0), set up the way gba/tools/gbarun.c does it.
+// The cartridge player behind the Mac and iPhone apps, on mGBA's libmgba (MPL-2.0), set up the way gba/tools/gbarun.c does it.
 // The sound queue asks for samples and frames run until there are enough, so sound and speed never drift apart.
 #include <AudioToolbox/AudioToolbox.h>
 #include <fcntl.h>
@@ -17,6 +17,7 @@ static struct mCore *core;
 static color_t drawing[SCREEN_W * SCREEN_H], shown[SCREEN_W * SCREEN_H]; // the core draws in one, the window reads the other
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 static atomic_uint keys;
+static AudioQueueRef queue;
 
 static void run_frame(void) {
   core->setKeys(core, atomic_load(&keys));
@@ -26,7 +27,7 @@ static void run_frame(void) {
   pthread_mutex_unlock(&lock);
 }
 
-static void fill(void *user, AudioQueueRef queue, AudioQueueBufferRef b) {
+static void fill(void *user, AudioQueueRef q, AudioQueueBufferRef b) {
   short *out = b->mAudioData; int got = 0;
   for (;;) {
     int n = blip_read_samples(core->getAudioChannel(core, 0), out + got * 2, CHUNK - got, 1);
@@ -36,7 +37,7 @@ static void fill(void *user, AudioQueueRef queue, AudioQueueBufferRef b) {
     run_frame();
   }
   b->mAudioDataByteSize = CHUNK * 4;
-  AudioQueueEnqueueBuffer(queue, b, 0, NULL);
+  AudioQueueEnqueueBuffer(q, b, 0, NULL);
 }
 
 int player_start(const char *rom, const char *save) {
@@ -56,7 +57,6 @@ int player_start(const char *rom, const char *save) {
     .mFormatFlags = kAudioFormatFlagIsSignedInteger | kAudioFormatFlagIsPacked,
     .mBytesPerPacket = 4, .mFramesPerPacket = 1, .mBytesPerFrame = 4, .mChannelsPerFrame = 2, .mBitsPerChannel = 16,
   };
-  AudioQueueRef queue;
   if (AudioQueueNewOutput(&f, fill, NULL, NULL, NULL, 0, &queue)) return 0;
   for (int i = 0; i < BUFFERS; i++) {
     AudioQueueBufferRef b;
@@ -64,6 +64,12 @@ int player_start(const char *rom, const char *save) {
     fill(NULL, queue, b);
   }
   return AudioQueueStart(queue, NULL) == 0;
+}
+
+void player_run(int on) {
+  if (!queue) return;
+  if (on) AudioQueueStart(queue, NULL);
+  else AudioQueuePause(queue);
 }
 
 void player_keys(unsigned mask) { atomic_store(&keys, mask); }

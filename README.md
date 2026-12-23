@@ -32,6 +32,8 @@ You need `arm-none-eabi-gcc` (`brew install --cask gcc-arm-embedded`) and a host
 
 On a Mac with `brew install mgba` and Xcode's command line tools, `make mac` builds `build/Joshemon.app`, a window around the [mGBA](https://mgba.io) core (MPL-2.0) with the cartridge inside. Arrows move, X is A, Z is B, A and S are L and R, Return is START, Delete is SELECT. Game controllers work too.
 
+On an Apple silicon Mac with Xcode and `cmake`, `make ios` builds an iPhone app with a touch pad for the simulator, `build/ios/Joshemon.app`. It fetches mGBA's source the first time.
+
 ## Not affiliated
 
 This is a fan-made homage, built for fun and given away free. It is not affiliated with or endorsed by Nintendo, Game Freak, Creatures or The Pokémon Company. Their games inspired it, but none of their art, music, maps or creatures are in it. Move numbers and the type chart come from public Gen 3 data (PokeAPI).
