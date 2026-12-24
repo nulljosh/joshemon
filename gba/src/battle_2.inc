@@ -9,8 +9,8 @@ static void contact_fx(int side) { // the holder's STATIC, POISON POINT, EFFECT 
 #include "battle_moves.inc" // PROTECT, REST, LEECH SEED, MAGNITUDE and the rest
 static int use_move(int side, Slot *mv) {
   Mon *a = B.m[side], *d = B.m[side ^ 1]; int dside = side ^ 1; const Move *M = &MOVES[mv->id];
-  if (B.fx[side].disable && mv->id == B.fx[side].disabled) { blen = 0; label(side); cat(" can't use "); cat(M->name); cat(" after the disable!"); bsay(buf); return R_NONE; }
-  if (B.fx[side].encore && mv->id != B.fx[side].encored && mv->id != MV_STRUGGLE) { blen = 0; label(side); cat(" can't use "); cat(M->name); cat(" after the encore!"); bsay(buf); return R_NONE; }
+  if (!B.fx[side].bide && B.fx[side].disable && mv->id == B.fx[side].disabled) { blen = 0; label(side); cat(" can't use "); cat(M->name); cat(" after the disable!"); bsay(buf); return R_NONE; }
+  if (!B.fx[side].bide && B.fx[side].encore && mv->id != B.fx[side].encored && mv->id != MV_STRUGGLE) { blen = 0; label(side); cat(" can't use "); cat(M->name); cat(" after the encore!"); bsay(buf); return R_NONE; }
   if (B.fx[side].taunt && taunt_blocks(mv->id)) { blen = 0; label(side); cat(" can't use "); cat(M->name); cat(" after the taunt!"); bsay(buf); return R_NONE; } // TORMENT only limits the choice: a move already chosen still goes off
 #if !defined QA_FIELD || defined QA_REAL
   if (side == ME && mv->id != MV_STRUGGLE) { mv->pp--; if (abil(FOE) == AB_PRESSURE && !MOVES[mv->id].tgt && mv->pp) mv->pp--; }
@@ -70,7 +70,7 @@ static int use_move(int side, Slot *mv) {
       sfx(fixed || over == 100 ? SFX_HIT : over > 100 ? SFX_SUPER : SFX_WEAK);
       if (!crit && !fixed && (phys ? B.fx[dside].refl : B.fx[dside].light) && dmg > 1) dmg /= 2; // REFLECT, LIGHT SCREEN
       int endured = B.fx[dside].endure && dmg >= d->hp; if (endured) dmg = d->hp - 1;
-      int before = d->hp; hit(dside, dmg); dealt += before - d->hp; if (phys) B.fx[dside].took += before - d->hp;
+      int before = d->hp; hit(dside, dmg); dealt += before - d->hp; if (phys) B.fx[dside].took += before - d->hp; B.fx[dside].hurt += before - d->hp;
       if (crit) bsay("A critical hit!");
       if (endured) bsayf(dside, " endured the hit!");
       if (contact && before > d->hp && a->hp) contact_fx(side);
