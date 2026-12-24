@@ -117,15 +117,19 @@ static void show_pp(int i) {
 }
 static int battle_turn(void) {
   Mon *me = B.m[ME];
-  blen = 0; cat("What will "); cat(mon_name(me)); cat(" do?"); say_now(buf);
-  static const char *const CMD[] = { "FIGHT", "BAG", "TEAM", "RUN" };
-  int cmd = choose_grid(CMD, 4, 120, 112, 120, 48, 18, 13, 2, 54, 0, 0);
-  bbox();
-  static Slot struggle = { 165, 99, 0 };
+  static Slot struggle = { 165, 99, 0 }, bide = { MV_BIDE, 99, 0 };
+  int cmd = 0;
+  if (!B.fx[ME].bide) { // a BIDE in progress is locked in: no menu
+    blen = 0; cat("What will "); cat(mon_name(me)); cat(" do?"); say_now(buf);
+    static const char *const CMD[] = { "FIGHT", "BAG", "TEAM", "RUN" };
+    cmd = choose_grid(CMD, 4, 120, 112, 120, 48, 18, 13, 2, 54, 0, 0);
+    bbox();
+  }
   Slot *act = 0; int run = 0;
   if (cmd == 0) {
     int any = 0; for (int i = 0; i < 4; i++) any |= me->moves[i].id && me->moves[i].pp && !blocked_by(ME, me->moves[i].id);
-    if (!any) { bsayf(ME, " has no moves left!"); act = &struggle; }
+    if (B.fx[ME].bide) act = &bide;
+    else if (!any) { bsayf(ME, " has no moves left!"); act = &struggle; }
     else {
       const char *names[4]; int n = 0; char cut[4][13];
       for (int i = 0; i < 4 && me->moves[i].id; i++) { const char *s = MOVES[me->moves[i].id].name; int k = 0; for (; s[k] && k < 12; k++) cut[i][k] = s[k]; cut[i][k] = 0; names[n++] = cut[i]; }
@@ -161,6 +165,7 @@ static int battle_turn(void) {
 
   int nf = 0; while (nf < 4 && B.m[FOE]->moves[nf].id) nf++;
   Slot *foe_mv = &B.m[FOE]->moves[ri(nf ? nf : 1)];
+  if (B.fx[FOE].bide) foe_mv = &bide; // the foe's BIDE is locked in too
   if (blocked_by(FOE, foe_mv->id)) { // ponytail: foes still pick at random, just not a move TAUNT or TORMENT forbids
     int ok[4], k = 0; for (int i = 0; i < nf; i++) if (!blocked_by(FOE, B.m[FOE]->moves[i].id)) ok[k++] = i;
     foe_mv = k ? &B.m[FOE]->moves[ok[ri(k)]] : &struggle;

@@ -8,7 +8,7 @@ enum { MV_MIST = 54, MV_SURF = 57, MV_LEECH_SEED = 73, MV_STUN_SPORE = 78, MV_EA
   MV_SHADOW_BALL = 247, MV_NATURE_POWER = 267, MV_REFRESH = 287, MV_MUD_SPORT = 300, MV_AROMATHERAPY = 312,
   MV_ODOR_SLEUTH = 316, MV_BLOCK = 335, MV_WATER_SPORT = 346, MV_FLAIL = 175, MV_REVERSAL = 179,
   MV_SANDSTORM = 201, MV_RAIN_DANCE = 240, MV_SUNNY_DAY = 241, MV_HAIL = 258, MV_TORMENT = 259, MV_TAUNT = 269, MV_DISABLE = 50,
-  MV_ENCORE = 227, MV_PERISH_SONG = 195, MV_SPIKES = 191 };
+  MV_ENCORE = 227, MV_PERISH_SONG = 195, MV_SPIKES = 191, MV_BIDE = 117 };
 static u8 weather, wturns; // 0 none, 1 rain, 2 sun, 3 sand, 4 hail; wturns 0 means it never ends (DUNE ROAD)
 static const char *const WX_UP[] = { "", "It started to rain!", "The sunlight got bright!", "A sandstorm brewed!", "It started to hail!" };
 static const char *const WX_ON[] = { "", "Rain continues to fall.", "The sunlight is strong.", "The sandstorm rages.", "Hail continues to fall." };
@@ -53,6 +53,7 @@ static int hazard(int side) {
 // why side can't choose move id this turn (TAUNT, TORMENT), or 0 when it can
 static const char *blocked_by(int side, int id) {
   Fx *f = &B.fx[side];
+  if (f->bide) return 0; // a BIDE in progress is locked in
   return f->taunt && taunt_blocks(id) ? "taunt" : f->torment && torment_blocks(id, f->last) ? "torment" : f->disable && id == f->disabled ? "disable" : f->encore && id != f->encored && id != MV_STRUGGLE ? "encore" : 0;
 }
 // returns -1 when the move isn't one of these, else the battle result
@@ -96,6 +97,12 @@ static int special_move(int side, int id) {
     bsay("All those who hear the song will faint in 3 turns!"); return R_NONE;
   case MV_TORMENT: if (g->torment) break; g->torment = 1; bsayf(o, " was subjected to TORMENT!"); return R_NONE; // lasts until it switches out
   case MV_SPIKES: if (g->spikes) break; g->spikes = 1; side_note(o, " had SPIKES scattered around its feet!"); return R_NONE;
+  case MV_BIDE: // stores energy for two turns, then strikes back with twice the damage taken during them
+    if (!f->bide) { f->bide = 2; f->hurt = 0; bsayf(side, " is storing energy!"); return R_NONE; }
+    if (--f->bide) { bsayf(side, " is storing energy!"); return R_NONE; }
+    if (!f->hurt || !d->hp) break;
+    { int dmg = 2 * f->hurt; f->hurt = 0; if (dmg > d->hp) dmg = d->hp;
+      bsayf(side, " unleashed its energy!"); hit(o, dmg); return d->hp ? R_NONE : faint(o); }
   case MV_MEAN_LOOK: case MV_SPIDER_WEB: case MV_BLOCK: if (g->trap) break; g->trap = 1; bsayf(o, " can't escape now!"); return R_NONE;
   case MV_MUD_SPORT: case MV_WATER_SPORT: f->sport |= id == MV_MUD_SPORT ? 1 : 2; bsay(id == MV_MUD_SPORT ? "ELECTRIC's power was weakened!" : "FIRE's power was weakened!"); return R_NONE;
   case MV_HEAL_BELL: case MV_AROMATHERAPY: {
