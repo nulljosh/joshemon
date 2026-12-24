@@ -67,14 +67,32 @@ test: build/rules_test build/warps_test build/main_host.o
 build/gbarun: tools/gbarun.c
 	clang -O2 -I$(MGBA)/include -L$(MGBA)/lib -lmgba -Wl,-rpath,$(MGBA)/lib $< -o $@
 
-# make mac -> build/Joshemon.app: the SwiftUI shell in ../mac around libmgba, with the cartridge inside. It links brew's mgba, so it runs on this Mac only
+# mGBA's source and the settings both apps build its core with: only the core, as a static library, with nothing from brew
+MGBA_CORE = -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+	-DLIBMGBA_ONLY=ON -DBUILD_STATIC=ON -DBUILD_SHARED=OFF -DUSE_FFMPEG=OFF -DUSE_ZLIB=OFF -DUSE_MINIZIP=OFF -DUSE_LIBZIP=OFF \
+	-DUSE_LZMA=OFF -DUSE_PNG=OFF -DUSE_SQLITE3=OFF -DUSE_ELF=OFF -DUSE_EDITLINE=OFF -DUSE_EPOXY=OFF -DUSE_DISCORD_RPC=OFF
+
+build/mgba-src:
+	@mkdir -p build
+	git clone --depth 1 -b 0.10.5 https://github.com/mgba-emu/mgba.git $@
+
+# make mac -> build/Joshemon.app: the SwiftUI shell in ../mac with mGBA's core and the cartridge inside, for any Apple silicon Mac on macOS 12 or later.
+# Needs Xcode's command line tools, cmake and the network the first time
+MAC = arm64-apple-macos12.0
+MAC_MGBA = build/mgba-mac
 mac: build/Joshemon.app
 
-build/Joshemon.app: build/joshemon.gba $(wildcard ../mac/*) ../brand/icon-1024.png
+# brew's Lua and the Mac's OpenGL would be found here and need linking; the game uses neither
+$(MAC_MGBA)/libmgba.a: | build/mgba-src
+	cmake -S build/mgba-src -B $(MAC_MGBA) -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 $(MGBA_CORE) \
+		-DENABLE_SCRIPTING=OFF -DBUILD_GL=OFF -DBUILD_GLES2=OFF -DBUILD_GLES3=OFF
+	cmake --build $(MAC_MGBA)
+
+build/Joshemon.app: build/joshemon.gba $(MAC_MGBA)/libmgba.a $(wildcard ../mac/*) ../brand/icon-1024.png
 	rm -rf $@
 	mkdir -p $@/Contents/MacOS $@/Contents/Resources
-	clang -O2 -Wall -I$(MGBA)/include -c ../mac/player.c -o build/mac_player.o
-	swiftc -O -parse-as-library -import-objc-header ../mac/player.h ../mac/Game.swift ../mac/JoshemonApp.swift build/mac_player.o -L$(MGBA)/lib -lmgba -framework AudioToolbox -Xlinker -rpath -Xlinker $(MGBA)/lib -o $@/Contents/MacOS/Joshemon
+	clang -target $(MAC) -O2 -Wall -Ibuild/mgba-src/include -I$(MAC_MGBA)/include -c ../mac/player.c -o build/mac_player.o
+	swiftc -target $(MAC) -O -parse-as-library -import-objc-header ../mac/player.h ../mac/Game.swift ../mac/JoshemonApp.swift build/mac_player.o -L$(MAC_MGBA) -lmgba -framework AudioToolbox -framework Foundation -o $@/Contents/MacOS/Joshemon
 	cp ../mac/Info.plist $@/Contents/Info.plist
 	cp build/joshemon.gba $@/Contents/Resources/joshemon.gba
 	sips -s format icns ../brand/icon-1024.png --out $@/Contents/Resources/Joshemon.icns
@@ -85,15 +103,8 @@ IOS = arm64-apple-ios15.0-simulator
 IOS_MGBA = build/mgba-ios
 ios: build/ios/Joshemon.app
 
-build/mgba-src:
-	@mkdir -p build
-	git clone --depth 1 -b 0.10.5 https://github.com/mgba-emu/mgba.git $@
-
 $(IOS_MGBA)/libmgba.a: | build/mgba-src
-	cmake -S build/mgba-src -B $(IOS_MGBA) -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=iphonesimulator -DCMAKE_OSX_ARCHITECTURES=arm64 \
-		-DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
-		-DLIBMGBA_ONLY=ON -DBUILD_STATIC=ON -DBUILD_SHARED=OFF -DUSE_FFMPEG=OFF -DUSE_ZLIB=OFF -DUSE_MINIZIP=OFF -DUSE_LIBZIP=OFF \
-		-DUSE_LZMA=OFF -DUSE_PNG=OFF -DUSE_SQLITE3=OFF -DUSE_ELF=OFF -DUSE_EDITLINE=OFF -DUSE_EPOXY=OFF -DUSE_DISCORD_RPC=OFF
+	cmake -S build/mgba-src -B $(IOS_MGBA) -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=iphonesimulator -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 $(MGBA_CORE)
 	cmake --build $(IOS_MGBA)
 
 build/ios/Joshemon.app: build/joshemon.gba $(IOS_MGBA)/libmgba.a $(wildcard ../ios/*) ../mac/Game.swift ../mac/player.c ../mac/player.h ../brand/icon-1024.png

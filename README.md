@@ -30,7 +30,7 @@ Download `joshemon.gba` from the [latest release](https://github.com/nulljosh/jo
 
 You need `arm-none-eabi-gcc` (`brew install --cask gcc-arm-embedded`) and a host C compiler. `cd gba && make` builds `build/joshemon.gba`. `make test` checks the battle formulas against hand-worked numbers. `make build/gbarun` builds a headless player that follows a key script and saves screenshots, sound and video for QA. `CLAUDE.md` has the details.
 
-On a Mac with `brew install mgba` and Xcode's command line tools, `make mac` builds `build/Joshemon.app`, a window around the [mGBA](https://mgba.io) core (MPL-2.0) with the cartridge inside. Arrows move, X is A, Z is B, A and S are L and R, Return is START, Delete is SELECT. Game controllers work too.
+On an Apple silicon Mac with `cmake` and Xcode's command line tools, `make mac` builds `build/Joshemon.app`, a window around the [mGBA](https://mgba.io) core (MPL-2.0) with the cartridge inside. It fetches mGBA's source the first time. Arrows move, X is A, Z is B, A and S are L and R, Return is START, Delete is SELECT. Game controllers work too.
 
 On an Apple silicon Mac with Xcode and `cmake`, `make ios` builds an iPhone app with a touch pad for the simulator, `build/ios/Joshemon.app`. It fetches mGBA's source the first time.
 
