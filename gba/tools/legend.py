@@ -392,8 +392,8 @@ REDRAWN = {  # redraws of the first 105, each replacing the old art in place: de
     6: (infernyx_front, infernyx_back),
 }
 sys.modules.setdefault('legend', sys.modules[__name__])  # so redraw_2 imports this run, not a second copy
-import redraw_2, redraw_3, redraw_4
-for m in (redraw_2, redraw_3, redraw_4): REDRAWN.update(m.REDRAWN)
+import redraw_2, redraw_3, redraw_4, redraw_5
+for m in (redraw_2, redraw_3, redraw_4, redraw_5): REDRAWN.update(m.REDRAWN)
 
 def table(art, name):  # one array's values, as text
     i = art.index(name); j = art.index('{', i); k = art.index('};', j)
