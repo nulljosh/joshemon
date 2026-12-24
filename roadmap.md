@@ -47,7 +47,7 @@ Promo: `qa/ad/joshemon-ad.mp4` is a 30 s ad made the way the Joshua Tree ad was:
 Joshua, 2026-11-02: loop to the next major on stability, performance and reliability, checked against pokeruby. One pass per line, each a minor release. Done through 2.0.0: Gen 3 abilities, the move table, dead moves, two-slot saves, monkey tests and frame time.
 
 ## At 2.0.0: native apps (Joshua, 2026-11-02)
-- [ ] macOS and iOS apps: SwiftUI shell around the mGBA core (MPL-2.0) with joshemon.gba bundled, touch pad on iPhone, keyboard and controller on Mac, saves in the app's container. Probe the store name first (the "-émon" ending may meet 5.2.1); fall back to a new store name, Joshémon everywhere else. The Mac shell is in `mac/` (`make mac`), not yet built or played. The iPhone app with its touch pad is in `ios/` (`make ios`, simulator only), not yet built or played. Left: the store name, mGBA built into the Mac app instead of linked from brew, the Mac sandbox, and signing for a real iPhone.
+- [ ] macOS and iOS apps: SwiftUI shell around the mGBA core (MPL-2.0) with joshemon.gba bundled, touch pad on iPhone, keyboard and controller on Mac, saves in the app's container. Probe the store name first (the "-émon" ending may meet 5.2.1); fall back to a new store name, Joshémon everywhere else. The Mac shell is in `mac/` (`make mac`), not yet built or played. The iPhone app with its touch pad is in `ios/` (`make ios`, simulator only), not yet built or played. Both build mGBA's core into the app. Left: the store name, the Mac sandbox, and signing for a real iPhone.
 - [ ] Submit both to the App Store, GitHub release and tags for the apps, then open the Mac app here and play it.
 
 ## Sprites to Sapphire quality (before the App Store submit)
