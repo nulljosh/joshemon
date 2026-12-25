@@ -95,7 +95,15 @@ build/Joshemon.app: build/joshemon.gba $(MAC_MGBA)/libmgba.a $(wildcard ../mac/*
 	swiftc -target $(MAC) -O -parse-as-library -import-objc-header ../mac/player.h ../mac/Game.swift ../mac/JoshemonApp.swift build/mac_player.o -L$(MAC_MGBA) -lmgba -framework AudioToolbox -framework Foundation -o $@/Contents/MacOS/Joshemon
 	cp ../mac/Info.plist $@/Contents/Info.plist
 	cp build/joshemon.gba $@/Contents/Resources/joshemon.gba
+	cp build/mgba-src/LICENSE $@/Contents/Resources/mGBA-LICENSE.txt
 	sips -s format icns ../brand/icon-1024.png --out $@/Contents/Resources/Joshemon.icns
+
+# make mac-zip -> build/Joshemon-mac.zip: the Mac app as one file, to attach to a GitHub release
+mac-zip: build/Joshemon-mac.zip
+
+build/Joshemon-mac.zip: build/Joshemon.app
+	rm -f $@
+	ditto -c -k --keepParent $< $@
 
 # make ios -> build/ios/Joshemon.app for the iPhone simulator on an Apple silicon Mac: the touch pad app in ../ios, with mGBA's core built from source and linked in.
 # Needs Xcode, cmake and the network the first time. A real iPhone also needs signing, which is not set up here
@@ -113,7 +121,9 @@ build/ios/Joshemon.app: build/joshemon.gba $(IOS_MGBA)/libmgba.a $(wildcard ../i
 	xcrun -sdk iphonesimulator clang -target $(IOS) -O2 -Wall -Ibuild/mgba-src/include -I$(IOS_MGBA)/include -c ../mac/player.c -o build/ios_player.o
 	xcrun -sdk iphonesimulator swiftc -target $(IOS) -O -parse-as-library -import-objc-header ../mac/player.h ../mac/Game.swift ../ios/JoshemonApp.swift build/ios_player.o -L$(IOS_MGBA) -lmgba -framework AudioToolbox -framework Foundation -o $@/Joshemon
 	cp ../ios/Info.plist $@/Info.plist
+	cp ../ios/PrivacyInfo.xcprivacy $@/PrivacyInfo.xcprivacy
 	cp build/joshemon.gba $@/joshemon.gba
+	cp build/mgba-src/LICENSE $@/mGBA-LICENSE.txt
 	sips -z 120 120 ../brand/icon-1024.png --out $@/Joshemon@2x.png
 	sips -z 180 180 ../brand/icon-1024.png --out $@/Joshemon@3x.png
 
@@ -159,7 +169,7 @@ qa: build/joshemon.gba build/qa_field.gba build/gbarun
 
 clean:
 	rm -f build/*.o build/*.elf build/*.gba build/maps.c build/maps.h build/paint build/rules_test build/warps_test
-	rm -rf build/Joshemon.app build/ios
+	rm -rf build/Joshemon.app build/Joshemon-mac.zip build/ios
 
-.PHONY: mac ios
+.PHONY: mac mac-zip ios
 FORCE:
