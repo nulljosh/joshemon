@@ -106,20 +106,26 @@ build/Joshemon-mac.zip: build/Joshemon.app
 	ditto -c -k --keepParent $< $@
 
 # make ios -> build/ios/Joshemon.app for the iPhone simulator on an Apple silicon Mac: the touch pad app in ../ios, with mGBA's core built from source and linked in.
-# Needs Xcode, cmake and the network the first time. A real iPhone also needs signing, which is not set up here
+# Needs Xcode, cmake and the network the first time
+IOS_SDK = iphonesimulator
 IOS = arm64-apple-ios15.0-simulator
 IOS_MGBA = build/mgba-ios
-ios: build/ios/Joshemon.app
+IOS_APP = build/ios/Joshemon.app
+ios: $(IOS_APP)
+
+# make iphone -> build/iphone/Joshemon.app: the same app built for a real iPhone. It is not signed, so a phone will not open it until it is
+iphone:
+	$(MAKE) ios IOS_SDK=iphoneos IOS=arm64-apple-ios15.0 IOS_MGBA=build/mgba-iphone IOS_APP=build/iphone/Joshemon.app
 
 $(IOS_MGBA)/libmgba.a: | build/mgba-src
-	cmake -S build/mgba-src -B $(IOS_MGBA) -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=iphonesimulator -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 $(MGBA_CORE)
+	cmake -S build/mgba-src -B $(IOS_MGBA) -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=$(IOS_SDK) -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 $(MGBA_CORE)
 	cmake --build $(IOS_MGBA)
 
-build/ios/Joshemon.app: build/joshemon.gba $(IOS_MGBA)/libmgba.a $(wildcard ../ios/*) ../mac/Game.swift ../mac/player.c ../mac/player.h ../brand/icon-1024.png
+$(IOS_APP): build/joshemon.gba $(IOS_MGBA)/libmgba.a $(wildcard ../ios/*) ../mac/Game.swift ../mac/player.c ../mac/player.h ../brand/icon-1024.png
 	rm -rf $@
 	mkdir -p $@
-	xcrun -sdk iphonesimulator clang -target $(IOS) -O2 -Wall -Ibuild/mgba-src/include -I$(IOS_MGBA)/include -c ../mac/player.c -o build/ios_player.o
-	xcrun -sdk iphonesimulator swiftc -target $(IOS) -O -parse-as-library -import-objc-header ../mac/player.h ../mac/Game.swift ../ios/JoshemonApp.swift build/ios_player.o -L$(IOS_MGBA) -lmgba -framework AudioToolbox -framework Foundation -o $@/Joshemon
+	xcrun -sdk $(IOS_SDK) clang -target $(IOS) -O2 -Wall -Ibuild/mgba-src/include -I$(IOS_MGBA)/include -c ../mac/player.c -o build/$(IOS_SDK)_player.o
+	xcrun -sdk $(IOS_SDK) swiftc -target $(IOS) -O -parse-as-library -import-objc-header ../mac/player.h ../mac/Game.swift ../ios/JoshemonApp.swift build/$(IOS_SDK)_player.o -L$(IOS_MGBA) -lmgba -framework AudioToolbox -framework Foundation -o $@/Joshemon
 	cp ../ios/Info.plist $@/Info.plist
 	cp ../ios/PrivacyInfo.xcprivacy $@/PrivacyInfo.xcprivacy
 	cp build/joshemon.gba $@/joshemon.gba
@@ -169,7 +175,7 @@ qa: build/joshemon.gba build/qa_field.gba build/gbarun
 
 clean:
 	rm -f build/*.o build/*.elf build/*.gba build/maps.c build/maps.h build/paint build/rules_test build/warps_test
-	rm -rf build/Joshemon.app build/Joshemon-mac.zip build/ios
+	rm -rf build/Joshemon.app build/Joshemon-mac.zip build/ios build/iphone
 
-.PHONY: mac mac-zip ios
+.PHONY: mac mac-zip ios iphone
 FORCE:
