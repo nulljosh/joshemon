@@ -111,6 +111,7 @@ IOS_SDK = iphonesimulator
 IOS = arm64-apple-ios15.0-simulator
 IOS_MGBA = build/mgba-ios
 IOS_APP = build/ios/Joshemon.app
+IOS_ICON = build/ios-icon.xcassets
 ios: $(IOS_APP)
 
 # make iphone -> build/iphone/Joshemon.app: the same app built for a real iPhone. It is not signed, so a phone will not open it until it is
@@ -121,7 +122,7 @@ $(IOS_MGBA)/libmgba.a: | build/mgba-src
 	cmake -S build/mgba-src -B $(IOS_MGBA) -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=$(IOS_SDK) -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 $(MGBA_CORE)
 	cmake --build $(IOS_MGBA)
 
-$(IOS_APP): build/joshemon.gba $(IOS_MGBA)/libmgba.a $(wildcard ../ios/*) ../mac/Game.swift ../mac/player.c ../mac/player.h ../brand/icon-1024.png
+$(IOS_APP): build/joshemon.gba $(IOS_MGBA)/libmgba.a $(wildcard ../ios/*) ../mac/Game.swift ../mac/player.c ../mac/player.h $(IOS_ICON)/AppIcon.appiconset/icon.png
 	rm -rf $@
 	mkdir -p $@
 	xcrun -sdk $(IOS_SDK) clang -target $(IOS) -O2 -Wall -Ibuild/mgba-src/include -I$(IOS_MGBA)/include -c ../mac/player.c -o build/$(IOS_SDK)_player.o
@@ -130,8 +131,14 @@ $(IOS_APP): build/joshemon.gba $(IOS_MGBA)/libmgba.a $(wildcard ../ios/*) ../mac
 	cp ../ios/PrivacyInfo.xcprivacy $@/PrivacyInfo.xcprivacy
 	cp build/joshemon.gba $@/joshemon.gba
 	cp build/mgba-src/LICENSE $@/mGBA-LICENSE.txt
-	sips -z 120 120 ../brand/icon-1024.png --out $@/Joshemon@2x.png
-	sips -z 180 180 ../brand/icon-1024.png --out $@/Joshemon@3x.png
+	xcrun actool $(abspath $(IOS_ICON)) --compile $(abspath $@) --platform $(IOS_SDK) --minimum-deployment-target 15.0 \
+		--target-device iphone --app-icon AppIcon --output-partial-info-plist $(abspath build/ios-icon.plist)
+
+# the App Store takes the icon only from an asset catalog, and only with no see-through corners
+$(IOS_ICON)/AppIcon.appiconset/icon.png: ../brand/icon-1024.png ../ios/AppIcon.json tools/flaticon.py
+	mkdir -p $(@D)
+	cp ../ios/AppIcon.json $(@D)/Contents.json
+	python3 tools/flaticon.py $< $@
 
 # QA builds: -DQA_FIELD (every badge but the newest, BIKE, rod; START+L+R+B starts at LUMEN ISLE) and -DQA_EVO
 build/qa_field.gba: $(OBJ) src/main.c
@@ -175,7 +182,7 @@ qa: build/joshemon.gba build/qa_field.gba build/gbarun
 
 clean:
 	rm -f build/*.o build/*.elf build/*.gba build/maps.c build/maps.h build/paint build/rules_test build/warps_test
-	rm -rf build/Joshemon.app build/Joshemon-mac.zip build/ios build/iphone
+	rm -rf build/Joshemon.app build/Joshemon-mac.zip build/ios build/iphone build/ios-icon.xcassets build/ios-icon.plist
 
 .PHONY: mac mac-zip ios iphone
 FORCE:
