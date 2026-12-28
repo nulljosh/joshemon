@@ -129,6 +129,7 @@ static int take_turn(int side, Slot *mv) {
     }
   }
   if (a->status == ST_PAR && ri(4) == 0) { bsayf(side, " is paralyzed! It can't move!"); return R_NONE; }
+  if (B.fx[side].attract && ri(2) == 0) { bsayf(side, " is immobilized by love!"); return R_NONE; } // ATTRACT: half the turns
   return use_move(side, mv);
 }
 static int end_of_turn(void) {

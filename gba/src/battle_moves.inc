@@ -8,7 +8,7 @@ enum { MV_MIST = 54, MV_SURF = 57, MV_LEECH_SEED = 73, MV_STUN_SPORE = 78, MV_EA
   MV_SHADOW_BALL = 247, MV_NATURE_POWER = 267, MV_REFRESH = 287, MV_MUD_SPORT = 300, MV_AROMATHERAPY = 312,
   MV_ODOR_SLEUTH = 316, MV_BLOCK = 335, MV_WATER_SPORT = 346, MV_FLAIL = 175, MV_REVERSAL = 179,
   MV_SANDSTORM = 201, MV_RAIN_DANCE = 240, MV_SUNNY_DAY = 241, MV_HAIL = 258, MV_TORMENT = 259, MV_TAUNT = 269, MV_DISABLE = 50,
-  MV_ENCORE = 227, MV_PERISH_SONG = 195, MV_SPIKES = 191, MV_BIDE = 117 };
+  MV_ENCORE = 227, MV_PERISH_SONG = 195, MV_SPIKES = 191, MV_BIDE = 117, MV_ATTRACT = 213 };
 static u8 weather, wturns; // 0 none, 1 rain, 2 sun, 3 sand, 4 hail; wturns 0 means it never ends (DUNE ROAD)
 static const char *const WX_UP[] = { "", "It started to rain!", "The sunlight got bright!", "A sandstorm brewed!", "It started to hail!" };
 static const char *const WX_ON[] = { "", "Rain continues to fall.", "The sunlight is strong.", "The sandstorm rages.", "Hail continues to fall." };
@@ -95,6 +95,7 @@ static int special_move(int side, int id) {
     if ((!B.m[ME]->hp || f->perish) && (!B.m[FOE]->hp || g->perish)) break;
     for (int s = 0; s < 2; s++) if (B.m[s]->hp && !B.fx[s].perish) B.fx[s].perish = 3;
     bsay("All those who hear the song will faint in 3 turns!"); return R_NONE;
+  case MV_ATTRACT: if (g->attract) break; g->attract = 1; bsayf(o, " fell in love!"); return R_NONE; // ponytail: no genders yet, so it always lands; lasts until it switches out
   case MV_TORMENT: if (g->torment) break; g->torment = 1; bsayf(o, " was subjected to TORMENT!"); return R_NONE; // lasts until it switches out
   case MV_SPIKES: if (g->spikes) break; g->spikes = 1; side_note(o, " had SPIKES scattered around its feet!"); return R_NONE;
   case MV_BIDE: // stores energy for two turns, then strikes back with twice the damage taken during them
