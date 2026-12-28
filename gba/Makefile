@@ -67,8 +67,10 @@ test: build/rules_test build/warps_test build/main_host.o
 build/gbarun: tools/gbarun.c
 	clang -O2 -I$(MGBA)/include -L$(MGBA)/lib -lmgba -Wl,-rpath,$(MGBA)/lib $< -o $@
 
-# mGBA's source and the settings both apps build its core with: only the core, as a static library, with nothing from brew
-MGBA_CORE = -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+# mGBA's source and the settings both apps build its core with: only the core, as a static library, with nothing from brew.
+# brew's Lua and the Mac's OpenGL could be found here and need linking; the game uses neither
+MGBA_CORE = -DENABLE_SCRIPTING=OFF -DBUILD_GL=OFF -DBUILD_GLES2=OFF -DBUILD_GLES3=OFF \
+	-DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
 	-DLIBMGBA_ONLY=ON -DBUILD_STATIC=ON -DBUILD_SHARED=OFF -DUSE_FFMPEG=OFF -DUSE_ZLIB=OFF -DUSE_MINIZIP=OFF -DUSE_LIBZIP=OFF \
 	-DUSE_LZMA=OFF -DUSE_PNG=OFF -DUSE_SQLITE3=OFF -DUSE_ELF=OFF -DUSE_EDITLINE=OFF -DUSE_EPOXY=OFF -DUSE_DISCORD_RPC=OFF
 
@@ -82,10 +84,8 @@ MAC = arm64-apple-macos12.0
 MAC_MGBA = build/mgba-mac
 mac: build/Joshemon.app
 
-# brew's Lua and the Mac's OpenGL would be found here and need linking; the game uses neither
 $(MAC_MGBA)/libmgba.a: | build/mgba-src
-	cmake -S build/mgba-src -B $(MAC_MGBA) -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 $(MGBA_CORE) \
-		-DENABLE_SCRIPTING=OFF -DBUILD_GL=OFF -DBUILD_GLES2=OFF -DBUILD_GLES3=OFF
+	cmake -S build/mgba-src -B $(MAC_MGBA) -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 $(MGBA_CORE)
 	cmake --build $(MAC_MGBA)
 
 build/Joshemon.app: build/joshemon.gba $(MAC_MGBA)/libmgba.a $(wildcard ../mac/*) ../brand/icon-1024.png
