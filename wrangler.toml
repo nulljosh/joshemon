@@ -4,6 +4,9 @@ compatibility_date = "2025-07-01"
 workers_dev = false
 routes = [{ pattern = "joshemon.jaybulb.com", custom_domain = true }]
 
+[build]
+command = "sh web-rom.sh"
+
 [assets]
 directory = "web"
 
